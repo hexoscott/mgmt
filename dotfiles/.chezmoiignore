@@ -1,5 +1,10 @@
-# Claude's generated skill-sync progress is local runtime state.
-.claude/skills/synced/**/.last-complete-round
+# Claude manages its synced skills locally.
+.claude/skills/synced
+.claude/skills/synced/**
+
+# Superset installs its own skills.
+.claude/skills/superset
+.claude/skills/superset/**
 
 # Claude Code writes each mod's API typings on load; regenerated, not source.
 .claude/mods/*/.claude-plugin/types

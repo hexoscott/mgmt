@@ -12,7 +12,8 @@ done.
 Each bold name below is a rule. Cite rules by name in your reply; the human
 may steer with them ("apply design twice").
 
-A fully specified one-line edit skips straight to Change and Prove.
+A fully specified one-line edit skips straight to Change and Prove unless it
+changes concurrent behaviour.
 
 ## 1. Frame
 
@@ -36,6 +37,22 @@ evidence rules out the change asked for, show the evidence and stop.
 Done when the goal is restated and every open question is sorted.
 
 ## 2. Shape
+
+**Keep it simple.** Follow YAGNI. Use the simplest clear implementation that
+fully meets the current requirements. Add abstractions, configuration, or
+extension points only when they solve a concrete problem in the current change.
+Stop once the requested outcome is met.
+
+**Design for concurrency.** When normal use can overlap operations on shared
+state, name what must stay true, which requests or jobs can conflict, and
+where the transaction starts and ends. Use a consistent lock order when it
+is easy to enforce. When coordinating locks across several tables is fragile,
+consider serializing the short operation per resource or tenant. In that
+design, every conflicting path takes the shared lock before reading protected
+state or taking other conflicting locks, and holds it through the operation.
+Account for implicit database locks and check the cost of waiting under expected
+load. Verify that realistic overlapping operations complete and leave the
+expected state, using the real datastore when it owns the locks.
 
 **Data shape.** Name the data shape before writing logic. Pick the structure
 that makes illegal states unrepresentable: a discriminated union over paired
@@ -66,7 +83,8 @@ sketch did not anticipate means the sketch, the requirement, or the
 implementation is wrong: find which before absorbing it.
 
 Done when the data shape is named and every new public signature exists as a
-sketch. A change inside one function needs only the data shape.
+sketch. A change inside one function needs only the data shape unless it changes
+concurrent behaviour.
 
 ## 3. Change
 
@@ -128,8 +146,12 @@ it handles is legitimate; otherwise find what produced the state. Search for
 the same pattern elsewhere: fix the reported path, and list each other
 instance by `file:line`.
 
-**Attack the premise.** After two fixes resting on the same premise fail the
-same check, write the premise down and test it directly before writing a third.
+**Attack the premise.** Flag a regression introduced by a fix and identify
+what the fix assumed. If the same invariant keeps breaking or the next fix
+needs another special case, revisit the feature or module design before
+patching again. Look for one place to enforce the invariant or a simpler
+workflow. After two fixes resting on the same premise fail the same check,
+test that premise directly before trying again.
 
 Done when every behaviour the goal names has rung-4 evidence, or a stated
 reason it stops lower.

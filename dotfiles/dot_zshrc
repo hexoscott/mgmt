@@ -153,8 +153,6 @@ compdef _kurtosis kurtosis
 fpath=(~/.zsh/completions $fpath)
 autoload -Uz compinit && compinit
 
-export PATH="$PATH:/Users/scott/.nix-profile/bin"
-
 # enable starship
 eval "$(starship init zsh)"
 

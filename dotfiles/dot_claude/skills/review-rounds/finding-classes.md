@@ -1,7 +1,8 @@
 # Finding classes that recur
 
-Ranked by how often they turn up and how badly they hide. A reviewer applies
-every class to its slice; a class that does not apply is skipped silently.
+Use the classes that fit the changed paths and their production risks. Apply
+the [production relevance criteria](../my-review/SKILL.md#production-relevance)
+before reporting a finding.
 
 ## 1. Tests that cannot fail
 

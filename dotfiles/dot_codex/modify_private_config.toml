@@ -1,0 +1,13 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- $settings := deepCopy .codex -}}
+{{- $local := .chezmoi.stdin | fromToml -}}
+{{- if hasKey $local "projects" -}}
+  {{- $_ := set $settings "projects" (get $local "projects") -}}
+{{- end -}}
+{{- $localHooks := get $local "hooks" | default dict -}}
+{{- if hasKey $localHooks "state" -}}
+  {{- $hooks := get $settings "hooks" | default dict -}}
+  {{- $_ := set $hooks "state" (get $localHooks "state") -}}
+  {{- $_ := set $settings "hooks" $hooks -}}
+{{- end -}}
+{{- toToml $settings -}}

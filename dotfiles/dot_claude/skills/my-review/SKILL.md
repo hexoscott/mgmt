@@ -68,12 +68,30 @@ delegate. Otherwise do the same checks locally.
 
 ## 4. Verify before reporting
 
-For each candidate, identify the specific input/interleaving, affected caller,
-and wrong result. Check surrounding code and existing patterns before calling
-it a defect. Use focused tests or a reproduction when useful and safe; report
-what actually ran. For security, identify attacker control, missing boundary
-check, and concrete impact. Unverified suspicions belong in a short uncertainty
-note, not the confirmed findings.
+### Production relevance
+
+For each candidate, show how a real caller, deployment, dataset, or workload
+could reach the failure and what goes wrong. For races, explain how ordinary
+use, retries, or scheduled jobs can produce the overlap. A reproducible
+interleaving alone does not establish production relevance. A retry that can
+charge twice merits a finding. A temporary display glitch that requires two
+unrelated actions at the exact timezone rollover usually does not.
+
+Skip low-impact failures that depend on an unusual coincidence. Report rare
+failures with a credible path to serious harm, such as unauthorized access,
+data loss, or a critical workflow getting stuck. A past incident or measured
+frequency is unnecessary. Report verified breaches of explicit behavioural
+requirements, including edge cases the user explicitly asked to cover.
+
+Recommend the simplest fix warranted by the impact. Defer limited-impact
+issues outside explicit requirements when fixing them would add disproportionate
+complexity. Mention a deferral only if it helps the user make a decision.
+
+Check the specific input or interleaving against surrounding code and existing
+patterns. Use focused tests or a reproduction when useful and safe. Report what
+actually ran. For security, identify attacker control, the missing boundary
+check, and concrete impact. Mention unverified concerns only when they leave a
+material coverage limit.
 
 Merge duplicate causes, enumerate relevant sibling instances in scope, and
 suggest the smallest fix. Avoid unrelated cleanup, hypothetical hardening,

@@ -1,32 +1,25 @@
 # Mutation
 
-Read by mutation reviewers, drain verifiers, and the main agent's
-self-check. Every test gap a mutation pass misses comes back later, one per
-round.
+Use targeted mutations to check whether tests catch plausible regressions
+with meaningful production consequences. Apply the
+[review-rounds severity criteria](SKILL.md#severity) to survivors.
 
-## Enumerate, don't sample
+## Pick mutations that matter
 
-Write the mutant list to `<scratchpad>/review/mutants-<stack>.md` before
-running anything, taken from the production diff in scope:
+Write the chosen mutants and the production failure each represents to
+`<scratchpad>/review/mutants-<stack>.md`. Draw them from the changed paths
+or directly affected invariants. Useful mutations include:
 
-- every guard and branch: invert it, or delete it;
-- every WHERE or filter conjunct: drop it (tenant, deleted_at, status, the
-  parent id);
-- every status or enum list: drop each member in turn, and add each status
-  that is absent;
-- every field a payload, projection or update sends: drop it, or swap it with
-  a sibling field;
-- every lock: weaken it, or remove it;
-- every text classifier (regex, error wording, keyword list): feed each known
-  sample of every other class through it, both directions;
-- plus the **gate matrix**: for every route or handler the scope touches, each
-  role check, module switch and tenant filter on it, whether or not its tests
-  changed.
+- remove a changed role check, module switch, or tenant filter;
+- invert a guard on a critical workflow or drop a meaningful status;
+- drop or swap a field whose absence or mix-up would corrupt data;
+- weaken a lock that prevents a credible production race;
+- try known samples from adjacent classes where a changed classifier can
+  misroute an important operation.
 
-Run the relevant tests per mutant. The report lists every mutant as red,
-survived, or equivalent (argued in one line). Lines outside this list are out
-of target. A late exhaustive sweep once found 20 survivors that sampled rounds
-had been finding one at a time.
+Run the relevant tests per mutant. Mark each as red, survived, or equivalent
+with a short explanation. A survivor identifies a coverage gap for the
+proposed regression. Check the current behavior before calling it a defect.
 
 ## Making red mean something
 

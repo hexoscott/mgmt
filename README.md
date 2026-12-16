@@ -1,6 +1,6 @@
 # mgmt
 
-Replaces the old nix/home-manager setup. Three tools:
+This repo uses three tools:
 
 - **Homebrew + Brewfile** — macOS apps, services, libraries, and system tools.
 - **mise + mise.toml** — versioned CLI tools.
@@ -58,6 +58,12 @@ new skills) are not imported; add new skills explicitly with `chezmoi add`.
 Missing files are installed from the repo on a fresh machine.
 Direct `chezmoi apply` or `chezmoi update` bypasses this sync step.
 
+`bootstrap-sync.sh` backs up portable Codex settings to
+`dotfiles/.chezmoidata/codex.toml`. Project trust and hook approvals
+stay in the local `~/.codex/config.toml` when chezmoi applies the backup.
+Claude-synced skills, Codex system skills, and Superset's installed skills are
+managed by their respective tools.
+
 ## Claude Code mods
 
 Mods (hooks plugins) live in `dotfiles/dot_claude/mods/<name>/` and apply to
@@ -110,8 +116,3 @@ mgmt/
     ├── dot_zsh/aliases             → ~/.zsh/aliases
     └── dot_config/…                → ~/.config/…
 ```
-
-## Notes
-
-- `~/.zshrc` still has a line sourcing `~/.nix-profile/bin`; harmless once nix is gone, but you can remove it.
-- `solc` in the old `home.nix` became `solidity` in the Brewfile (Homebrew's equivalent formula).

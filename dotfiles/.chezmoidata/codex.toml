@@ -1,0 +1,84 @@
+[codex]
+  approvals_reviewer = "auto_review"
+  model = "gpt-6.1-sol"
+  model_reasoning_effort = "high"
+  notify = ["/Users/scott/.codex/computer-use/Codex Computer Use.app/Contents/SharedSupport/SkyComputerUseClient.app/Contents/MacOS/SkyComputerUseClient", "turn-ended"]
+  [codex.agents]
+    max_depth = 1
+    max_threads = 6
+  [codex.desktop]
+    conversationDetailMode = "STEPS_PROSE"
+    dock-icon-preference = "codex-system"
+    followUpQueueMode = "queue"
+    keepRemoteControlAwakeWhilePluggedIn = true
+  [codex.features]
+    hooks = true
+    js_repl = false
+    memories = true
+    memory_tool = true
+  [codex.marketplaces]
+    [codex.marketplaces.openai-bundled]
+      source = "/Users/scott/.codex/.tmp/bundled-marketplaces/openai-bundled"
+      source_type = "local"
+    [codex.marketplaces.openai-primary-runtime]
+      source = "/Users/scott/.cache/codex-runtimes/codex-primary-runtime/plugins/openai-primary-runtime"
+      source_type = "local"
+  [codex.mcp_servers]
+    [codex.mcp_servers.brw]
+      args = ["--mcp", "--http", "off", "--upstream-http", "http://127.0.0.1:17310"]
+      command = "/usr/local/bin/brwd"
+    [codex.mcp_servers.computer-use]
+      args = ["mcp"]
+      command = "./Codex Computer Use.app/Contents/SharedSupport/SkyComputerUseClient.app/Contents/MacOS/SkyComputerUseClient"
+      cwd = "."
+      enabled = false
+    [codex.mcp_servers.node_repl]
+      args = []
+      command = "/Applications/ChatGPT.app/Contents/Resources/cua_node/bin/node_repl"
+      startup_timeout_sec = 120
+      [codex.mcp_servers.node_repl.env]
+        BROWSER_USE_AVAILABLE_BACKENDS = "chrome,iab"
+        BROWSER_USE_CODEX_APP_BUILD_FLAVOR = "prod"
+        BROWSER_USE_CODEX_APP_VERSION = "26.911.61220"
+        BROWSER_USE_TINYSKY_ENABLED = "1"
+        CODEX_CLI_PATH = "/Applications/ChatGPT.app/Contents/Resources/codex"
+        CODEX_HOME = "/Users/scott/.codex"
+        NODE_REPL_INSTRUCTIONS_USE_CASE_BROWSER = ""
+        NODE_REPL_INSTRUCTIONS_USE_CASE_CHROME = ""
+        NODE_REPL_INSTRUCTIONS_USE_CASE_COMPUTER_USE = ""
+        NODE_REPL_NATIVE_PIPE_CONNECT_TIMEOUT_MS = "1000"
+        NODE_REPL_NODE_MODULE_DIRS = "/Applications/ChatGPT.app/Contents/Resources/cua_node/lib/node_modules"
+        NODE_REPL_NODE_PATH = "/Applications/ChatGPT.app/Contents/Resources/cua_node/bin/node"
+        NODE_REPL_TRUSTED_CODE_PATHS = "/Users/scott/.codex:/Applications/ChatGPT.app/Contents/Resources/cua_node/lib/node_modules"
+        NODE_REPL_TRUSTED_SERVICES = "{\"browser\":\"/Users/scott/.codex/plugins/cache/openai-bundled/browser/26.911.61220/scripts/browser-service.mjs\",\"sky\":\"@oai/sky/service\"}"
+        SKY_CUA_SERVICE_PATH = "/Users/scott/.codex/computer-use/Codex Computer Use.app"
+    [codex.mcp_servers.openaiDeveloperDocs]
+      url = "https://developers.openai.com/mcp"
+  [codex.plugins]
+    [codex.plugins."browser@openai-bundled"]
+      enabled = true
+    [codex.plugins."codex-app-tools@openai-bundled"]
+      enabled = true
+    [codex.plugins."computer-use@openai-bundled"]
+      enabled = true
+    [codex.plugins."documents@openai-primary-runtime"]
+      enabled = true
+    [codex.plugins."pdf@openai-primary-runtime"]
+      enabled = true
+    [codex.plugins."presentations@openai-primary-runtime"]
+      enabled = true
+    [codex.plugins."spreadsheets@openai-primary-runtime"]
+      enabled = true
+    [codex.plugins."template-creator@openai-primary-runtime"]
+      enabled = true
+    [codex.plugins."unified-computer-use@openai-bundled"]
+      enabled = true
+    [codex.plugins."visualize@openai-bundled"]
+      enabled = true
+  [codex.tui]
+    screen_reader_detection_done = true
+    [codex.tui.model_availability_nux]
+      "gpt-5.5" = 4
+      "gpt-5.6-sol" = 3
+      gpt-6-astra = 4
+      "gpt-6.1-sol" = 4

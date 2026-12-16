@@ -4,24 +4,11 @@ description: "Use when the user asks for a deep or thorough code review, review 
 user-invocable: true
 ---
 
-Runs a code review to a gate. Every round costs a dispatch, a wait and a
-triage, so speed comes from each round finishing its own work: one review,
-complete feedback, never **drip-fed** across rounds. A round is not closed
-when the reviewers report; it is closed when its fixes are **drained** (a
-fresh verifier finds nothing left in them) and its findings are fixed
-class-wide. The next round exists to confirm, not to finish.
-
-Rounds have piled up for these reasons:
-
-- a reviewer samples instead of enumerating, so one class surfaces one member
-  per round (survivors, sibling flows, error wordings);
-- the main agent's own fixes carry new defects: state that is never cleared,
-  starvation, a classifier that now over-matches. In one 19-round run more
-  than half the blocking findings after round 6 were in fixes;
-- a test gap, minor or comment fix earns its own round;
-- a product decision is picked by the agent and reversed by the user later;
-- a review the user wanted (standards, spec) runs after the gate as a second
-  cycle.
+Run a first round and confirm that the change is ready for production.
+Use [my-review's production relevance criteria](../my-review/SKILL.md#production-relevance)
+when briefing reviewers, triaging findings, and judging fixes. Check the
+affected paths for a verified defect in one batch. Continue after confirmation
+only for blocking findings.
 
 ## The ledger
 
@@ -33,22 +20,19 @@ this skill and the ledger before the next dispatch.
 
 ## Severity
 
-- **Blocking**: wrong behaviour now. A specific input or interleaving gives a
-  specific wrong result: a wrong number a human acts on, a tenant or
-  permission leak, data loss, a lost update, a crash, a starved or stuck
-  queue, a migration that fails on real data. A false claim is blocking when
-  someone would act on it wrongly: user-facing copy, README and API docs, and
-  comments this scope added or changed.
-- **Test gap**: the behaviour is right, but a mutant survives. Blocking only
-  on the gate matrix (role checks, module switches, tenant filters) or where
-  the failure would lose data.
-- **Minor**: everything else, including hardening, style, standards and smell
-  findings, an unasserted message wording, a pre-existing internal comment, a
-  comment in an already-applied migration, and wording whose conclusion still
-  holds.
-
-Test gaps and minors are fixed inside the round that found them, or deferred
-with a reason. They never cost a round of their own.
+- **Blocking** means a verified defect with a credible production trigger and
+  material consequences, or a verified breach of an explicit behavioural
+  requirement.
+  Examples include a tenant leak, lost update, stuck critical workflow, and
+  a migration that fails on existing data. A false claim blocks only when
+  someone could reasonably rely on it and suffer a material consequence.
+- **Test gap** means missing coverage for a plausible regression. It blocks
+  only when the regression would bypass a role check, module switch, or tenant
+  filter affected by the change, or could cause data loss. A surviving mutant
+  by itself does not block.
+- **Minor** means a production-relevant issue with limited impact or a
+  concrete standards or maintenance concern. Fix it in the current batch only
+  when the benefit justifies the change. Otherwise defer it with a brief reason.
 
 ## First pass: my-review
 
@@ -65,8 +49,8 @@ its own first pass. A clean first pass does not satisfy the gate.
 
 ## A round
 
-Every round runs the same five steps. Round 1 sweeps the whole scope; later
-rounds are confirmations (see [The gate](#the-gate)).
+Round 1 uses the five steps below across the scope. Later rounds use the
+confirmation procedure in [The gate](#the-gate).
 
 ### 1. Dispatch
 
@@ -76,21 +60,18 @@ Before round 1, write two lists into the ledger:
 - **Changed terms**: every word whose meaning the scope changes (a unit, a
   cap, "item", "per box", a status name).
 
-Commit, run the suite (fix it first if red), then dispatch every reviewer in
-one message so they run in parallel:
+Commit, run the suite (fix it first if red), then dispatch the applicable
+reviewers in parallel. Combine related slices on smaller changes.
 
-- **Slice reviewers**, 3 to 5 (`Code Reviewer` agent type where available):
-  one per slice (store/data layer, HTTP and authorization, frontend,
-  migrations, one subsystem). Name the **sibling flows** (every screen or
-  handler that shares a pattern with one in scope, such as receive, goods-in
-  and produce) and give them to the same slice.
-- **Mutation reviewers**, one per stack, each with `isolation: "worktree"`,
-  following [mutation.md](mutation.md). The most important reviewer: every
-  survivor it misses comes back later, one per round.
-- **Claims reviewer**: every changed term grepped across the whole repo
-  (README, docs, migrations, UI copy, comments outside the diff), plus every
-  comment, doc line, UI string and commit message sentence in scope that says
-  what code does, each checked against the code.
+- **Slice reviewers** (`Code Reviewer` agent type where available): one per
+  affected area. Group screens and handlers that share the changed path or
+  invariant so one reviewer can trace them together.
+- **Mutation reviewers**, for changed high-impact behavior where a targeted
+  mutation can verify coverage, following [mutation.md](mutation.md). Use
+  `isolation: "worktree"`.
+- **Claims reviewer**, when the change affects claims someone relies on:
+  trace changed domain terms to related docs, UI copy, and comments. Check
+  claims about the changed behaviour against the code.
 - **Spec reviewer**, when an originating spec or issue exists (issue refs in
   commit messages, a path the user gave, a spec under `docs/` or `specs/`):
   what the spec asked for that is missing or partial, what the code does that
@@ -105,16 +86,15 @@ one message so they run in parallel:
   installed: a challenge to the approach itself (design choices, assumptions,
   where it fails under real conditions), from a different model. Launch it
   with Bash `run_in_background: true` alongside the agents, passing the
-  invariants as focus text:
+  invariants and production relevance criteria as focus text:
 
   ```bash
   node "$(ls -d ~/.claude/plugins/cache/*/codex/*/ | tail -1)scripts/codex-companion.mjs" \
-    adversarial-review --wait --base <scope-start> "<invariants>" \
+    adversarial-review --wait --base <scope-start> "<invariants and production relevance criteria>" \
     > <scratchpad>/review/round-1-codex.md 2>&1
   ```
 
-  It follows its own format, not step 2's brief. Its findings mostly land as
-  product decisions in triage step 2.
+  It follows its own format. Handle any product decisions in [Triage](#3-triage).
 
 ### 2. Brief
 
@@ -124,37 +104,41 @@ Each brief carries:
   just the diff;
 - the invariants, changed terms, and the ledger's fixed, deferred and rejected
   items, so they aren't re-reported;
-- the severity definitions above, pasted in;
-- read `~/.claude/skills/review-rounds/finding-classes.md` and apply every
-  class, plus these lenses on every slice: correctness, security, error
-  handling on critical paths, concurrency, API contracts, performance;
-- trace each finding to a concrete failure, discarding what can't be;
+- the severity definitions above and my-review's production relevance criteria;
+- use [finding-classes.md](finding-classes.md) to choose checks that fit the
+  changed paths and their production risks;
 - **write every finding to `<scratchpad>/review/round-<N>-<slice>.md`**: one
-  entry each with severity, `file:line`, the failure, the fix, and every
-  sibling instance. No cap on count, no praise, no "what's right" section.
-  "Nothing found" is a valid answer, and a padded finding costs a
-  verification;
-- **self-verify before reporting done.** After the first pass, run a second:
-  for each finding, sweep its class across the whole slice and list every
-  sibling; then end the file with a **coverage table**: every file in the
-  slice (read in full: yes/no) against every finding class and lens
-  (finding / clean / not applicable). Done when the table has no blank cell;
+  entry each with severity, `file:line`, the production trigger and impact
+  (or the explicit requirement breached), the simplest fix, and any other
+  affected paths. "Nothing found" is valid;
+- **self-verify** each finding and briefly record the paths checked and any
+  material coverage limits;
+- for a regression introduced by a review fix, identify the commit or diff
+  that introduced it and the invariant it broke;
 - the final message gives the path and the blocking / test gap / minor counts;
 - read-only: write nothing outside the scratchpad (mutation reviewers work in
   their own worktree).
 
-A report with a blank cell in its coverage table, or a reviewer that goes idle
-without writing its file, has not finished: message it to complete the table.
+A reviewer who goes idle without writing the report needs a follow-up.
 
 ### 3. Triage
 
 Start on each reviewer's file as it lands. Merge duplicates.
 
-1. **Verify** every claim against the current file. Reviewers review a moving
-   tree, and some are simply wrong. Reject with what you computed. When two
-   reviewers contradict each other, compute the answer yourself. When a
-   diagnosis is wrong but the inconsistency is real, fix it the right way.
-2. **Product decisions go to the user before any fix.** When a fix depends on
+1. **Verify** each claim against the current code and the production relevance
+   criteria. Reject unsupported claims with the evidence. Defer verified
+   low-impact findings when a fix would add disproportionate complexity.
+2. **Revisit the design when fixes cause regressions.** Flag each regression
+   from a review fix as soon as triage verifies it, before another patch.
+   Record the fix, failure, and affected invariant in the ledger. At the first
+   regression, check whether the underlying design contributed. If the same
+   invariant keeps breaking or another patch would add branches, state, or
+   lock-order rules, pause fixes in that area and compare ways to enforce the
+   invariant in one place. Use the simplest approach within scope, such as
+   changing the workflow or serializing a short operation at the right resource
+   boundary. Remove patches the new design supersedes and verify it resolves
+   both failures. An isolated mistake can still take a small fix.
+3. **Product decisions go to the user before any fix.** When a fix depends on
    what should happen rather than on how (whether a locked item takes new
    work, whether a held job blocks its order), collect every such finding in
    the round and ask in one message. A choice the user reverses later costs a
@@ -162,28 +146,24 @@ Start on each reviewer's file as it lands. Merge duplicates.
 
 ### 4. Fix
 
-1. **Fix the class, not the instance.** List each finding's siblings before
-   writing the fix, then fix every one in one change:
-   - a claim: grep its term repo-wide and fix every sentence stating the same
-     rule;
-   - a flow: every sibling flow;
-   - a form or payload field: every field the same path sends;
-   - a query, type or projection: every sibling query and projection;
-   - a class the ledger shows recurring a second time: **invert the default**
-     so the class closes structurally (deny unless recognised, persist instead
-     of remembering in memory) rather than adding its next member.
-2. **Test-first**: write a failing test, fix, see it **red** then green, for
-   the reason the test exists.
+1. Fix the verified defect in the affected paths. Check for the same failure
+   in the paths that share the relevant code or invariant:
+   - for a stale claim, check related docs or UI copy that states the same rule;
+   - for a failure in a flow, form, or query, check the other callers, fields,
+     or projections that share the same faulty logic.
+2. **Test-first.** For a defect, write a test that fails for the right reason,
+   then fix the code and see it pass. For a coverage-only change, verify the
+   test passes on the current code and fails under the targeted mutation.
 3. **Self-check** the batch:
-   - mutate the fix's own production code per [mutation.md](mutation.md) and
-     run the tests for each mutant;
+   - use a targeted mutation per [mutation.md](mutation.md) to check that the
+     regression test catches the fix's failure mode;
    - check every comment in each function the fix touched, not only the lines
      it changed, and grep every term the fix changed;
    - re-check each invariant against the fix (a new constraint or lock can
      break one), and run `pre-commit-review` step 2 on any lock change;
-   - **pre-mortem** each fix: write down the blocking finding the drain
-     verifier is most likely to report against it, using classes 10 and 11
-     of `finding-classes.md`, then check that it is false.
+   - before the drain, check what could fail in production because of the fix.
+     Use classes 10 and 11 of `finding-classes.md` if the fix changes a
+     classifier or introduces state.
 4. **Commit** each coherent fix with a message saying what the defect was and
    how it would have bitten. Fixes that share a test file and can't be split
    without a commit failing its own tests go in one commit that describes all
@@ -193,40 +173,36 @@ Start on each reviewer's file as it lands. Merge duplicates.
 
 Dispatch one fresh **drain verifier** with `isolation: "worktree"` over
 `git diff <round-start>..HEAD` plus the callers of every symbol it touches.
-Its brief is step 2's, scoped to that diff, with the mutation list and the
-pre-mortems from step 4 attached for it to attack. That diff is the
-least-reviewed code in the tree.
+Use the step 2 brief for that diff. Include any relevant mutation results and
+production failure modes identified in step 4.
 
-Anything it finds goes back to step 3 inside the same round, and a new
-verifier drains the new fixes. Skip the drain for a batch with no
-production-code change; the self-check covers it.
+Triage its findings inside the same round. Send further fixes for blocking
+findings through the drain. Defer remaining non-blocking findings. Skip the
+drain for a batch with no production-code change.
 
 ### Closing the round
 
 The round is closed when every box is ticked in the ledger:
 
-- [ ] every reviewer's coverage table is complete;
-- [ ] every finding is fixed, deferred with a reason, or rejected with what
-      you computed;
-- [ ] every fix's siblings were listed and fixed;
+- [ ] every reviewer reported the paths checked and material coverage limits;
+- [ ] blockers are resolved and other findings are fixed, deferred with a
+      reason, or rejected with evidence;
+- [ ] fixes cover the paths with the same verified failure;
 - [ ] every new test was seen red for its own reason;
 - [ ] every self-check mutant is red or argued equivalent;
-- [ ] the last drain verifier reported no blocking finding and no test gap;
+- [ ] the last drain verifier reported no blocking finding, or no drain was needed;
 - [ ] every fix is committed.
 
 ## The gate
 
-The gate is met by a **confirmation round** with no blocking finding, run
-after a round that closed. A confirmation is one fresh reviewer over the full
-scope with the full step 2 brief and coverage table, plus one mutation
-reviewer over any class the ledger shows recurring.
+The gate is met when one fresh reviewer confirms there are no blocking
+findings after a closed round. Focus confirmation on the fixes, affected
+critical paths, and any material coverage gaps from the first round.
 
-- A blocking finding in the confirmation is fixed and drained in that round,
-  and another confirmation follows.
-- Test gaps and minors in the confirmation are fixed and drained in that
-  round, and the gate holds unless that drain finds a blocking defect.
-- A test gap the confirmation finds means round 1's mutation missed a class.
-  Sweep that class across the whole scope in the same batch.
+Triage confirmation findings with step 3. If a blocker is verified, fix and
+drain it with steps 4–5, then confirm again. Otherwise record non-blocking
+test gaps and minors and close the review. If a blocker cannot be resolved
+within the authorized scope, report it and leave the gate open.
 
 To save a wait, dispatch the confirmation alongside a round's last drain
 verifier. It counts for the gate only if that drain needed no further
@@ -244,12 +220,12 @@ At round 5, and every 5 rounds after, with the gate not met, stop and ask the
 user whether to continue. Report the blocking count per round, split between
 original work and your own fixes, with the diagnosis:
 
-- **Fix defects dominate**: the pre-mortems are shallow or the drain is being
-  skipped. Tighten step 4.3 rather than running more rounds.
-- **New defects in the original work after round 3**: round 1 under-covered
-  something. Check the coverage tables for the gap, then run one more wide
-  sweep briefed on the classes that keep turning up.
-- **The same class keeps recurring**: invert the default.
+- **Fix defects dominate**: revisit the affected design as in step 3. Check
+  why the selected approach still leaves room for the regression.
+- **New defects in the original work after round 3**: check the reported
+  coverage limits and target the checks at the recurring failure.
+- **The same class keeps recurring**: revisit where the invariant is enforced
+  before dispatching another round.
 
 ## Reporting
 
