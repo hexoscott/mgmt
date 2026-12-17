@@ -1,0 +1,111 @@
+# Browser lanes and transport capabilities
+
+Read before using cookies, incognito, session state, downloads or remote profiles.
+
+## Headless or the signed-in browser: you choose
+
+A machine can run a headless profile beside the signed-in ones. `brw_identity`
+reports it as `headless: true` on `direct-cdp`; `brwctl setup --transport
+headless` creates one (MCP server `brw-headless`, workspace
+`brw-<browser>-headless`, user data in `~/.brw/<browser>-headless`). Its daemon
+keeps the browser running between calls, so picking it costs no browser launch,
+and it never opens a window or touches a human's profile.
+
+An upstream HTTP proxy's `brw_identity` also returns its own `lease_owner_id` and
+`proxy_http_session_id`. These are opaque caller identifiers used on its browser
+requests. An unbound proxy uses its generated HTTP session as the lease owner.
+Compare the reported values before and after a reconnect when diagnosing lease
+ownership; they describe the proxy handling that call.
+
+Pick the lane per request. Do not ask the user when the table decides it:
+
+| The request | Lane |
+|---|---|
+| Read a public page's text | `brw_read_url` on any profile; it opens no tab |
+| Render, screenshot, click through or fill a form on a public site; call a public site's WebMCP tools | headless |
+| Anything behind the user's login, their cookies or their open tabs | the signed-in profile the user means |
+| The user wants to watch or take over | a windowed profile |
+
+- The headless profile is never signed in, and you do not sign it in. A
+  `fallback_hint` of `login_wall` or `auth_required`, or a login form where
+  content was expected, means switch to the signed-in profile.
+- Some sites refuse headless Chrome: a `challenge` hint, a CAPTCHA, or an empty
+  403. Switch to a windowed or signed-in profile and solve whatever challenge
+  remains there.
+- The signed-in lanes pace actions like a person by default: a gap of up to
+  2.5s between actions and typing at key speed. Batch the flow rather than
+  expecting instant steps; `brw_identity` does not change because of it.
+- Headless is `direct-cdp`, so incognito contexts, `brw_cookies` and download
+  paths work there and tab groups do not.
+- With no headless profile available, use the profile you have and carry on;
+  mention `brwctl setup --transport headless` once in your reply if public work
+  had to open the user's browser.
+- A separate agent identity with its own logins is a brw-owned direct-CDP
+  profile: `brwctl profiles create <name>` makes one, and `brwctl profiles copy
+  --from A --to B --domain example.com` copies one site's cookies between two
+  such profiles. It refuses the user's own browser at either end; that is an
+  operator step, not a way around a login wall.
+
+## Transport decides capabilities
+
+| | `extension-bridge` | `direct-cdp` | `chrome-opt-in-cdp` | `remote-cdp` | `off-host-cdp` |
+|---|---|---|---|---|---|
+| drives | the human's existing signed-in Chrome, via the brw extension | a Chrome brw launched itself, often headless | the human's existing signed-in Chrome, with remote debugging switched on by hand at `chrome://inspect` | a browser another process started on this machine, attached with `--remote` | a browser a `browser.provider` plugin lent brw, on another machine |
+| `brw_open_incognito` / `brw_close_context` | error: *"incognito browser contexts are not supported on the extension-bridge transport"* | works; `tab.context_id` comes back on open | works | works | works |
+| `brw_cookies` | error: *"cookie access is not supported on the extension-bridge transport"* | works, including HttpOnly | works, including HttpOnly | works, including HttpOnly | works, including HttpOnly |
+| `brw_list_tab_groups` / `brw_group_tabs` / `brw_ungroup_tabs` | works | not advertised; calling one anyway errors: *"tab grouping is unavailable on any CDP transport"* | not advertised; same error | not advertised; same error | not advertised; same error |
+| `brw_set_network_conditions` / `brw_emulate_media` / `brw_set_extra_headers` / `brw_set_user_agent` / `brw_init_script` / `brw_authenticate` | not advertised at all; calling one anyway errors: *"page environment overrides … are not supported on the extension-bridge transport"* | works | works | works | works |
+| `brw_set_download_path` | not advertised; same error | works | not advertised; calling it anyway errors: *"brw will not choose where downloads land on a transport that drives the browser you are signed into"* | not advertised; brw did not start this browser, so it leaves the destination alone | not advertised; the directory would be created on the provider's disk |
+| `brw_downloads` | works, with paths | works, with paths into brw's staging directory | works, `file_paths: false` and no path: the file went where the human's browser sends downloads | works, `file_paths: false` and no path | not advertised; the bytes land on the provider's disk, so there is no path here to report |
+| `brw_upload_file` | works | works | works | works | not advertised; the path would name a file on the provider's disk, not the one you meant |
+| `brw_clipboard` | not advertised; it needs the browser target the bridge cannot attach to | works | works | works | not advertised; the clipboard belongs to the machine the browser runs on |
+| `brw_snapshot {include_ax:true}` | works while the debugger can attach: `Accessibility.getFullAXTree` over the bridge's CDP relay; if only the scripting fallback is available the elements come back with `accessibility.available: false` and the real error | AX enrichment available | AX enrichment available | AX enrichment available | AX enrichment available |
+| tab ids | Chrome tab ids, e.g. `"235935869"` | CDP target ids, e.g. `"79F95D14…"` | CDP target ids, e.g. `"79F95D14…"` | CDP target ids | CDP target ids |
+
+A capability belongs to the profile's transport. Check its advertised schema and
+the table above; calls can still return named capability refusals. The bridge's
+attach/detach cycle cannot retain DevTools session overrides between calls, so
+those environment tools are not advertised there.
+
+On `extension-bridge`, `include_ax: true` costs one extra `Accessibility.getFullAXTree`
+per call and re-reads the tree even when the DOM walk comes from the snapshot
+cache; a default snapshot sends no Accessibility command at all. The scripting
+fallback the extension uses when debugger attachment is blocked
+(`chrome.scripting.executeScript`) cannot produce an accessibility tree, so a
+tree is only available while `chrome.debugger` can attach to that tab.
+
+The extension's tab list projects `active` and `window_focused` from the agent's
+working tab. Measure physical activation with native host metadata or an owned
+fixture's visibility and focus events.
+
+On `chrome-opt-in-cdp` and `remote-cdp`, changing a browser-wide download path
+would redirect the human's downloads. On `off-host-cdp`, it names the provider's
+disk. For downloaded bytes needed by a digest assertion or artifact capture,
+use a brw-owned direct-CDP profile.
+
+`chrome-opt-in-cdp` is the lane a person has to turn on for themselves, so you
+will rarely see it: it needs Chrome 144+ and a human switching remote debugging
+on at `chrome://inspect/#remote-debugging`. Never tell a user brw can enable it
+— it cannot, by design. If they want incognito or HttpOnly cookies against their
+own signed-in Chrome, that page is where they go; `brwctl doctor` prints the
+same instruction.
+
+`remote-cdp` and `off-host-cdp` both attach to a browser brw did not start, and
+they differ in the one way that decides what a path means: `--remote` is pointed
+at an endpoint on this machine, so an upload, the clipboard and a download
+destination still name the things you meant, while a provider's browser shares
+none of them. Read the transport rather than inferring from "remote".
+
+On `off-host-cdp` the guards do not change. The navigation allow/block policy,
+subresource containment, the site-consent gate and the identity guard all apply
+exactly as they do locally — a browser on another machine is treated as less
+trusted than a local one, not more. What changes is that there is no profile on
+it, and no route to one: a recipe declaring `"requires": ["profile_session"]` is
+refused before its first action rather than run signed out. The provider states a session lifetime past which every
+call errors with *"the plugin-supplied browser session has expired"*; `GET
+/health` on the browser host names the session and that expiry.
+
+When incognito is unavailable and you need isolation, use another intended
+profile or ask the operator for a brw-owned direct-CDP profile. Never scrub the
+human's authentication state to create test isolation.
+

@@ -106,7 +106,8 @@ Each brief carries:
   items, so they aren't re-reported;
 - the severity definitions above and my-review's production relevance criteria;
 - use [finding-classes.md](finding-classes.md) to choose checks that fit the
-  changed paths and their production risks;
+  changed paths and their production risks; class 12 (a changed check's
+  accept set) applies to every slice, with its table in the report;
 - **write every finding to `<scratchpad>/review/round-<N>-<slice>.md`**: one
   entry each with severity, `file:line`, the production trigger and impact
   (or the explicit requirement breached), the simplest fix, and any other
@@ -163,7 +164,11 @@ Start on each reviewer's file as it lands. Merge duplicates.
      break one), and run `pre-commit-review` step 2 on any lock change;
    - before the drain, check what could fail in production because of the fix.
      Use classes 10 and 11 of `finding-classes.md` if the fix changes a
-     classifier or introduces state.
+     classifier or introduces state;
+   - for every check the fix touches, write class 12's accept-set table
+     against the scope's base, not the pre-fix code: the fix is meant to
+     differ from the code it replaces, and is not meant to drop what the base
+     accepted;
 4. **Commit** each coherent fix with a message saying what the defect was and
    how it would have bitten. Fixes that share a test file and can't be split
    without a commit failing its own tests go in one commit that describes all
@@ -173,8 +178,9 @@ Start on each reviewer's file as it lands. Merge duplicates.
 
 Dispatch one fresh **drain verifier** with `isolation: "worktree"` over
 `git diff <round-start>..HEAD` plus the callers of every symbol it touches.
-Use the step 2 brief for that diff. Include any relevant mutation results and
-production failure modes identified in step 4.
+Use the step 2 brief for that diff. Include any relevant mutation results,
+production failure modes and accept-set tables from step 4, for the verifier
+to check row by row.
 
 Triage its findings inside the same round. Send further fixes for blocking
 findings through the drain. Defer remaining non-blocking findings. Skip the

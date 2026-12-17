@@ -45,6 +45,10 @@ require tracker setup or invent requirements.
 propagation, state transitions, races, API compatibility, and data integrity.
 Trace hostile input through validation, authorization, storage, networking,
 rendering, and logging. Check tenant isolation and fail-closed behavior.
+For every guard, filter, validation or status list the change rewrites,
+compare what it accepts with what the base accepted, using the table in
+[class 12](../review-rounds/finding-classes.md#12-a-changed-checks-accept-set);
+each difference must be one the change intends.
 Flag performance only with a credible workload: unbounded quadratic work,
 N+1 queries, or blocking I/O on a hot path.
 

@@ -95,6 +95,15 @@ the expected value derived from the requirement, never from a run of the code.
 A refactor has nothing to turn red: get the suite green before and after, and
 add a characterisation test first where nothing covers the path.
 
+**Base as oracle.** Before rewriting a check (a guard, `WHERE` clause,
+validation, predicate or status list), whether to share it, tighten it or fix
+something beside it, list the input classes in the
+[accept-set table](../review-rounds/finding-classes.md#12-a-changed-checks-accept-set)
+and pin each row in a table test that passes on the unchanged code. Existing
+tests usually cover only the happy row, so "covered" is not enough. Then
+rewrite: a row that goes red is either a difference you intend, so change its
+expected value and say so in the commit, or a regression.
+
 **Smallest change.** Make the smallest change that meets the goal: only what
 was asked, handling only the states callers can produce.
 
