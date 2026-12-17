@@ -1,6 +1,6 @@
 [codex]
   approvals_reviewer = "auto_review"
-  model = "gpt-6.1-sol"
+  model = "gpt-6.2-sol"
   model_reasoning_effort = "high"
   notify = ["/Users/scott/.codex/computer-use/Codex Computer Use.app/Contents/SharedSupport/SkyComputerUseClient.app/Contents/MacOS/SkyComputerUseClient", "turn-ended"]
   [codex.agents]
@@ -23,7 +23,17 @@
     [codex.marketplaces.openai-primary-runtime]
       source = "/Users/scott/.cache/codex-runtimes/codex-primary-runtime/plugins/openai-primary-runtime"
       source_type = "local"
+    [codex.marketplaces.paddle-agent-skills]
+      source = "https://github.com/PaddleHQ/paddle-agent-skills.git"
+      source_type = "git"
   [codex.mcp_servers]
+    [codex.mcp_servers.agent_browser]
+      args = ["mcp"]
+      command = "/opt/homebrew/bin/agent-browser"
+      [codex.mcp_servers.agent_browser.env]
+        AGENT_BROWSER_AUTO_CONNECT = "1"
+        AGENT_BROWSER_CONTENT_BOUNDARIES = "1"
+        AGENT_BROWSER_PIN_TAB = "1"
     [codex.mcp_servers.brw]
       args = ["--mcp", "--http", "off", "--upstream-http", "http://127.0.0.1:17310"]
       command = "/usr/local/bin/brwd"
@@ -33,9 +43,8 @@
       cwd = "."
       enabled = false
     [codex.mcp_servers.node_repl]
-      args = []
       command = "/Applications/ChatGPT.app/Contents/Resources/cua_node/bin/node_repl"
-      startup_timeout_sec = 120
+      startup_timeout_sec = 120.0
       [codex.mcp_servers.node_repl.env]
         BROWSER_USE_AVAILABLE_BACKENDS = "chrome,iab"
         BROWSER_USE_CODEX_APP_BUILD_FLAVOR = "prod"
@@ -77,6 +86,7 @@
       enabled = true
   [codex.tui]
     screen_reader_detection_done = true
+    sidebar_width_percent = 51
     [codex.tui.model_availability_nux]
       "gpt-5.5" = 4
       "gpt-5.6-sol" = 3

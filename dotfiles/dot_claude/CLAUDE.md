@@ -18,3 +18,4 @@ Construvtively criticise and challenge my ideas, do not assume I am correct.
 - Prefer `rg` (ripgrep) over `grep`.
 - `wt` is [worktrunk](https://github.com/max-sixty/worktrunk), aliased for managing git worktrees — use it when juggling parallel branches or isolating work.
 - Browser automation: use [brw](https://brw.donworks.co.uk/) via the `brw` MCP tools (`mcp__brw__*`, see the `brw` skill). Never claude-in-chrome — it's uninstalled.
+- Herdr app (terminal/agent desktop app): read `~/.config/herdr-app/AGENTS.md` before customising or driving it.
