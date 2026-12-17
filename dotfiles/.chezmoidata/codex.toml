@@ -37,6 +37,7 @@
       enabled = false
     [codex.mcp_servers.node_repl]
       command = "/Applications/ChatGPT.app/Contents/Resources/cua_node/bin/node_repl"
+      enabled = false
       startup_timeout_sec = 120.0
       [codex.mcp_servers.node_repl.env]
         BROWSER_USE_AVAILABLE_BACKENDS = "chrome,iab"
@@ -62,7 +63,7 @@
     [codex.plugins."codex-app-tools@openai-bundled"]
       enabled = true
     [codex.plugins."computer-use@openai-bundled"]
-      enabled = true
+      enabled = false
     [codex.plugins."documents@openai-primary-runtime"]
       enabled = true
     [codex.plugins."pdf@openai-primary-runtime"]
@@ -74,7 +75,7 @@
     [codex.plugins."template-creator@openai-primary-runtime"]
       enabled = true
     [codex.plugins."unified-computer-use@openai-bundled"]
-      enabled = true
+      enabled = false
     [codex.plugins."visualize@openai-bundled"]
       enabled = true
   [codex.tui]
