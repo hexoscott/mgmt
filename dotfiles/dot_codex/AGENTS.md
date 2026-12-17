@@ -17,4 +17,4 @@ Construvtively criticise and challenge my ideas, do not assume I am correct.
 - Taskfile and task instead of makefile.
 - Prefer `rg` (ripgrep) over `grep`.
 - `wt` is [worktrunk](https://github.com/max-sixty/worktrunk), aliased for managing git worktrees — use it when juggling parallel branches or isolating work.
-- Browser automation: use [brw](https://brw.donworks.co.uk/) via the `brw` MCP tools (`mcp__brw__*`, see the `brw` skill). Never claude-in-chrome — it's uninstalled.
+- Browser automation: use [brw](https://brw.donworks.co.uk/) via the `brw` MCP tools (`mcp__brw__*`, see the `brw` skill) for everything. Never agent-browser, the bundled Browser plugin or claude-in-chrome — all are removed or disabled.

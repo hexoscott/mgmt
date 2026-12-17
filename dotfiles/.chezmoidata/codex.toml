@@ -27,13 +27,6 @@
       source = "https://github.com/PaddleHQ/paddle-agent-skills.git"
       source_type = "git"
   [codex.mcp_servers]
-    [codex.mcp_servers.agent_browser]
-      args = ["mcp"]
-      command = "/opt/homebrew/bin/agent-browser"
-      [codex.mcp_servers.agent_browser.env]
-        AGENT_BROWSER_AUTO_CONNECT = "1"
-        AGENT_BROWSER_CONTENT_BOUNDARIES = "1"
-        AGENT_BROWSER_PIN_TAB = "1"
     [codex.mcp_servers.brw]
       args = ["--mcp", "--http", "off", "--upstream-http", "http://127.0.0.1:17310"]
       command = "/usr/local/bin/brwd"
@@ -65,7 +58,7 @@
       url = "https://developers.openai.com/mcp"
   [codex.plugins]
     [codex.plugins."browser@openai-bundled"]
-      enabled = true
+      enabled = false
     [codex.plugins."codex-app-tools@openai-bundled"]
       enabled = true
     [codex.plugins."computer-use@openai-bundled"]
