@@ -1,6 +1,6 @@
 ---
 name: pre-commit-review
-description: "Use before proposing or making a commit of a non-trivial batch of work, or when the user asks for a pre-commit check. One self-review pass over the uncommitted changes: tests mutation-checked, lock changes checked both ways, changed checks compared with the base, comments checked against code, one fresh-context reviewer. Lighter than review-rounds."
+description: "Use before proposing or making a commit of a non-trivial batch of work, or when the user asks for a pre-commit check. One focused pass over the uncommitted changes. Lighter than review-rounds."
 user-invocable: true
 ---
 
@@ -15,22 +15,24 @@ The batch is everything uncommitted: `git diff`, `git diff --cached` and
 untracked files. A batch with no behaviour change and no new claim about
 behaviour (a typo, a rename) is trivial: say so and skip to committing.
 
-## 1. Mutate every new or changed test
+Apply [production relevance](../my-review/SKILL.md#production-relevance) before
+investigating a finding, writing a test, or making a fix. Start with the
+requested workflow and ask whether a real user is likely to hit the failure.
+Keep the checks proportional to the change and the impact.
 
-For each test the batch adds or changes, break the code it covers (delete the
-branch, invert the guard, drop the filter, skip the call) and run that test.
-A test is _red_ when it fails for the reason it exists. A test that stays
-green is decoration: change the fixture or the assertion until the mutation
-turns it red. Prefer the mutation a real regression would make, such as the
-filter a hurried edit would drop or the case a refactor would merge.
+## 1. Check that important tests can fail
+
+Use the red run from test-first development when it shows the test catches
+the intended failure. Where coverage of a meaningful regression is unclear,
+break the relevant code (invert the guard, drop the filter, skip the call)
+and run the focused test. Use mutations that represent plausible mistakes
+with meaningful consequences.
 
 - Undo a mutation by copying the file aside to the scratchpad first and
   copying it back. Leave `git checkout` and `git stash` alone on any file that
   holds uncommitted work: they discard the batch along with the mutation.
 - `[build failed]` is not red. Make the mutation compile (`_ = unused`) and
   rerun.
-
-Done when every new or changed test has gone red under at least one mutation.
 
 ## 2. Check every lock change both ways
 
@@ -47,19 +49,18 @@ each path two verdicts:
 
 A weakened lock usually reopens a stale read; a stronger or reordered one
 usually risks a deadlock. Done when every path has both verdicts written down.
-Where an interleaving is in doubt, prove it with transactions sequenced on
+Where a consequential interleaving between real callers is in doubt, prove it
+with transactions sequenced on
 `pg_stat_activity` (hold one side open, wait until the other is blocked,
 continue), in a scratch test file that is deleted afterwards.
 
-## 3. Compare every changed check with the base
+## 3. Compare relevant behavior with the base
 
-For each guard, `WHERE` clause, validation, predicate or status list the batch
-rewrites, fill the
+When a rewritten guard, filter, validation, predicate, or status list could
+affect supported behavior, compare it with the base. Use the
 [accept-set table](../review-rounds/finding-classes.md#12-a-changed-checks-accept-set)
-against the branch's base: one row per input class, what the base accepts,
-what the batch accepts. Done when every row that differs is marked intended,
-and every intended difference and every row a hurried edit could flip has a
-test that goes red when that row is flipped (mutate as in step 1).
+when the comparison is non-obvious. Check that meaningful differences are
+intentional and that important gaps have focused coverage.
 
 ## 4. Check every claim
 
@@ -78,10 +79,11 @@ Dispatch one reviewer agent on the batch's diff. Its brief carries:
 
 - the diff command and the files in scope;
 - the domain invariants, written as things to verify ("X must never reach Y");
-- the step 3 tables, to check row by row;
+- relevant behavior differences from step 3;
 - read the current files, not just the diff;
-- trace each finding to a concrete failure (specific input or interleaving,
-  specific wrong result), discarding what can't be;
+- apply the production relevance criteria and trace each finding to a
+  concrete trigger in real use and a specific wrong result, or to an
+  explicit requirement;
 - "nothing found" is the expected and most useful answer;
 - findings only in the final message, under 2000 characters.
 
@@ -91,9 +93,10 @@ with no behaviour change.
 
 ## 6. Fix and report
 
-A fix is new code: re-run steps 1 to 4 on what each fix touches. Then report
-to the user, in a few lines, what each step found and fixed, and anything
-skipped or deferred with its reason.
+Fix verified issues with the smallest authorized change. If a fix needs an
+unrequested feature, product rule, or edits outside the agreed scope, ask
+before making it. Recheck the affected workflow and important invariants.
+Briefly report findings, fixes, and material limits.
 
 The batch is ready to commit when every step is done and every finding is
 fixed or deferred with a reason the user can overrule.

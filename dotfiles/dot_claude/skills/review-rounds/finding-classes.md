@@ -2,7 +2,8 @@
 
 Use the classes that fit the changed paths and their production risks. Apply
 the [production relevance criteria](../my-review/SKILL.md#production-relevance)
-before reporting a finding.
+before pursuing any case. Treat the examples as prompts for applicable
+checks and keep the depth proportional to the impact.
 
 ## 1. Tests that cannot fail
 
@@ -132,13 +133,12 @@ it. Check each one:
 
 ## 12. A changed check's accept set
 
-A check is anything that accepts, refuses or filters: a guard, a `WHERE`
-clause, a validation, a predicate, a status list. Rewriting one (to share it,
-tighten it, or fix something beside it) changes which inputs it accepts, and
-the new code reads as obviously right, so nobody asks. The scope's base is the
-oracle. For every check the scope or a fix changes, write a table: one row per
-input class, what the base accepts, what the change accepts, and whether each
-difference is intended. Rows that get missed:
+A rewritten guard, filter, validation, predicate, or status list can quietly
+change which inputs it accepts. Compare supported cases with the scope's
+base. Use a table when several meaningful input classes make the comparison
+hard to follow. Give each relevant class a row for what the base accepts,
+what the change accepts, and whether the difference is requested. Consider
+these cases when they can arise in supported use or protect a key invariant:
 
 - **absent values**: a NULL column, an empty string, zero, an omitted field;
 - **a gone owner**: a soft-deleted row, a deleted user, a run whose driver
@@ -150,5 +150,5 @@ difference is intended. Rows that get missed:
 - **read, then write by id**: ids read in one statement are checked only when
   read; compare what the base locked between the read and the write.
 
-When the base and the change are both pure, run them side by side over
-generated inputs (a differential test) instead of reasoning the table out.
+For a complicated pure check, a differential test with representative inputs
+can make the comparison easier.

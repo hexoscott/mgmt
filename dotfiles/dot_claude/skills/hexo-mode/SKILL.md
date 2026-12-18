@@ -36,23 +36,36 @@ evidence rules out the change asked for, show the evidence and stop.
 
 Done when the goal is restated and every open question is sorted.
 
+**Scope is a decision.** Implement the requested behavior in the paths it
+directly affects. If it seems to require an unrequested feature, a new product
+rule, or edits outside the agreed scope, ask before making that change. Explain
+why it seems necessary and propose the smallest option. Wait for approval on
+that part and continue any independent work already in scope. Make routine
+implementation choices within the agreed scope yourself.
+
 ## 2. Shape
 
-**Keep it simple.** Follow YAGNI. Use the simplest clear implementation that
-fully meets the current requirements. Add abstractions, configuration, or
-extension points only when they solve a concrete problem in the current change.
-Stop once the requested outcome is met.
+**Make the normal workflow solid.** Follow YAGNI. Use the simplest clear
+implementation that meets the requirements, supports normal use, and handles
+the failures users can reasonably encounter. Keep domain rules easy to find
+and change when requirements evolve. Add abstractions, configuration, or
+extension points only for a concrete current need. Stop once the requested
+outcome is met.
 
 **Design for concurrency.** When normal use can overlap operations on shared
 state, name what must stay true, which requests or jobs can conflict, and
-where the transaction starts and ends. Use a consistent lock order when it
-is easy to enforce. When coordinating locks across several tables is fragile,
-consider serializing the short operation per resource or tenant. In that
-design, every conflicting path takes the shared lock before reading protected
-state or taking other conflicting locks, and holds it through the operation.
-Account for implicit database locks and check the cost of waiting under expected
-load. Verify that realistic overlapping operations complete and leave the
-expected state, using the real datastore when it owns the locks.
+where the transaction starts and ends. Protect meaningful invariants with the
+simplest existing mechanism. Skip extra state, locks, branches, and tests for
+far-fetched overlaps with minor, recoverable consequences unless explicitly
+required. A recoverable glitch during simultaneous uploads by one person
+across two tabs can wait. Raise a credible path to serious harm or a breach of
+an explicit requirement, and ask before broadening scope to address it.
+
+When a lock is warranted, use a consistent lock order or serialize a short
+operation per resource or tenant. Every conflicting path in that design takes
+the shared lock before reading protected state or taking conflicting locks and
+holds it through the operation. Verify meaningful overlaps against the real
+datastore when it owns the locks.
 
 **Data shape.** Name the data shape before writing logic. Pick the structure
 that makes illegal states unrepresentable: a discriminated union over paired
@@ -95,25 +108,21 @@ the expected value derived from the requirement, never from a run of the code.
 A refactor has nothing to turn red: get the suite green before and after, and
 add a characterisation test first where nothing covers the path.
 
-**Base as oracle.** Before rewriting a check (a guard, `WHERE` clause,
-validation, predicate or status list), whether to share it, tighten it or fix
-something beside it, list the input classes in the
-[accept-set table](../review-rounds/finding-classes.md#12-a-changed-checks-accept-set)
-and pin each row in a table test that passes on the unchanged code. Existing
-tests usually cover only the happy row, so "covered" is not enough. Then
-rewrite: a row that goes red is either a difference you intend, so change its
-expected value and say so in the commit, or a regression.
-
-**Smallest change.** Make the smallest change that meets the goal: only what
-was asked, handling only the states callers can produce.
+**Preserve existing behavior.** When rewriting a guard, filter, validation,
+predicate, or status list, compare the inputs relevant to the supported
+workflow and its important boundaries against the base. Use
+[class 12](../review-rounds/finding-classes.md#12-a-changed-checks-accept-set)
+when that comparison is non-obvious. Use existing tests where they cover a
+case and add focused tests for meaningful gaps. Change accepted behavior only
+as the request requires.
 
 **Subtract first.** Within the code you are rewriting anyway, delete dead
 code, redundant guards and stale branches first, then build on the simpler
 base. List dead code beyond those lines in the reply.
 
 **Surgical.** Every changed line traces to the goal. Match the local style.
-Name unrelated problems in the reply and leave them in place. Remove whatever
-your own change orphaned.
+Remove what your own change orphaned. Follow the scope rule if the change
+appears to need edits elsewhere.
 
 **Redesign over bolt-on.** When the goal would add a second flag that must
 stay in sync with the first, another branch on an existing chain of special

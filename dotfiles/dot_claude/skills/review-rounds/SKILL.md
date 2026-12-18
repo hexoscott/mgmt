@@ -8,7 +8,9 @@ Run a first round and confirm that the change is ready for production.
 Use [my-review's production relevance criteria](../my-review/SKILL.md#production-relevance)
 when briefing reviewers, triaging findings, and judging fixes. Check the
 affected paths for a verified defect in one batch. Continue after confirmation
-only for blocking findings.
+only for blocking findings. Start with what is likely to go wrong during real
+use of the requested workflow. Apply that filter before adding cases to the
+ledger, writing tests, or proposing fixes.
 
 ## The ledger
 
@@ -106,8 +108,8 @@ Each brief carries:
   items, so they aren't re-reported;
 - the severity definitions above and my-review's production relevance criteria;
 - use [finding-classes.md](finding-classes.md) to choose checks that fit the
-  changed paths and their production risks; class 12 (a changed check's
-  accept set) applies to every slice, with its table in the report;
+  changed paths and their production risks, including class 12 when a
+  rewritten check could affect supported behavior;
 - **write every finding to `<scratchpad>/review/round-<N>-<slice>.md`**: one
   entry each with severity, `file:line`, the production trigger and impact
   (or the explicit requirement breached), the simplest fix, and any other
@@ -127,8 +129,10 @@ A reviewer who goes idle without writing the report needs a follow-up.
 Start on each reviewer's file as it lands. Merge duplicates.
 
 1. **Verify** each claim against the current code and the production relevance
-   criteria. Reject unsupported claims with the evidence. Defer verified
-   low-impact findings when a fix would add disproportionate complexity.
+   criteria. Reject unsupported claims with the evidence. Drop scenarios that
+   fail the production relevance filter even when reproducible. Defer
+   real but limited-impact issues when the fix would cost more than the
+   problem warrants.
 2. **Revisit the design when fixes cause regressions.** Flag each regression
    from a review fix as soon as triage verifies it, before another patch.
    Record the fix, failure, and affected invariant in the ledger. At the first
@@ -139,16 +143,16 @@ Start on each reviewer's file as it lands. Merge duplicates.
    changing the workflow or serializing a short operation at the right resource
    boundary. Remove patches the new design supersedes and verify it resolves
    both failures. An isolated mistake can still take a small fix.
-3. **Product decisions go to the user before any fix.** When a fix depends on
-   what should happen rather than on how (whether a locked item takes new
-   work, whether a held job blocks its order), collect every such finding in
-   the round and ask in one message. A choice the user reverses later costs a
-   scope change and another wide sweep.
+3. **Ask before broadening scope.** If a fix needs an unrequested feature,
+   product rule, or edits outside the agreed scope, explain why and propose
+   the smallest option. Ask about those decisions together and wait for
+   approval before making those changes. Continue independent in-scope fixes.
 
 ### 4. Fix
 
 1. Fix the verified defect in the affected paths. Check for the same failure
-   in the paths that share the relevant code or invariant:
+   in the paths that share the relevant code or invariant. Ask before
+   expanding the fix into a separate workflow:
    - for a stale claim, check related docs or UI copy that states the same rule;
    - for a failure in a flow, form, or query, check the other callers, fields,
      or projections that share the same faulty logic.
@@ -156,8 +160,8 @@ Start on each reviewer's file as it lands. Merge duplicates.
    then fix the code and see it pass. For a coverage-only change, verify the
    test passes on the current code and fails under the targeted mutation.
 3. **Self-check** the batch:
-   - use a targeted mutation per [mutation.md](mutation.md) to check that the
-     regression test catches the fix's failure mode;
+   - use a targeted mutation per [mutation.md](mutation.md) if the test's
+     ability to catch a meaningful regression is still unclear;
    - check every comment in each function the fix touched, not only the lines
      it changed, and grep every term the fix changed;
    - re-check each invariant against the fix (a new constraint or lock can
@@ -165,10 +169,8 @@ Start on each reviewer's file as it lands. Merge duplicates.
    - before the drain, check what could fail in production because of the fix.
      Use classes 10 and 11 of `finding-classes.md` if the fix changes a
      classifier or introduces state;
-   - for every check the fix touches, write class 12's accept-set table
-     against the scope's base, not the pre-fix code: the fix is meant to
-     differ from the code it replaces, and is not meant to drop what the base
-     accepted;
+   - when a rewritten check could change supported behavior, compare it with
+     the scope's base. Use class 12's table if the differences are non-obvious;
 4. **Commit** each coherent fix with a message saying what the defect was and
    how it would have bitten. Fixes that share a test file and can't be split
    without a commit failing its own tests go in one commit that describes all
@@ -179,8 +181,7 @@ Start on each reviewer's file as it lands. Merge duplicates.
 Dispatch one fresh **drain verifier** with `isolation: "worktree"` over
 `git diff <round-start>..HEAD` plus the callers of every symbol it touches.
 Use the step 2 brief for that diff. Include any relevant mutation results,
-production failure modes and accept-set tables from step 4, for the verifier
-to check row by row.
+production failure modes, and behavior differences from step 4.
 
 Triage its findings inside the same round. Send further fixes for blocking
 findings through the drain. Defer remaining non-blocking findings. Skip the
@@ -193,7 +194,7 @@ The round is closed when every box is ticked in the ledger:
 - [ ] every reviewer reported the paths checked and material coverage limits;
 - [ ] blockers are resolved and other findings are fixed, deferred with a
       reason, or rejected with evidence;
-- [ ] fixes cover the paths with the same verified failure;
+- [ ] fixes cover the in-scope paths with the same verified failure;
 - [ ] every new test was seen red for its own reason;
 - [ ] every self-check mutant is red or argued equivalent;
 - [ ] the last drain verifier reported no blocking finding, or no drain was needed;

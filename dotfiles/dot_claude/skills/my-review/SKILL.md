@@ -8,6 +8,8 @@ description: Review a diff, commit, branch, PR, or uncommitted changes in one bo
 Review once, report actionable findings, stop. Read-only unless the user also
 asked for fixes. Do not invoke review-rounds, create commits, post PR comments,
 or start a confirmation loop. No mandatory agents or coverage matrices.
+Prioritize whether the requested workflow works reliably and is easy to follow
+and change. Use production relevance to decide where to spend review time.
 
 ## 1. Pin the scope
 
@@ -45,10 +47,10 @@ require tracker setup or invent requirements.
 propagation, state transitions, races, API compatibility, and data integrity.
 Trace hostile input through validation, authorization, storage, networking,
 rendering, and logging. Check tenant isolation and fail-closed behavior.
-For every guard, filter, validation or status list the change rewrites,
-compare what it accepts with what the base accepted, using the table in
-[class 12](../review-rounds/finding-classes.md#12-a-changed-checks-accept-set);
-each difference must be one the change intends.
+Check that rewritten guards, filters, validations, and status lists preserve
+supported behavior beyond the requested change. Use
+[class 12](../review-rounds/finding-classes.md#12-a-changed-checks-accept-set)
+when the comparison is non-obvious or a difference could have material impact.
 Flag performance only with a credible workload: unbounded quadratic work,
 N+1 queries, or blocking I/O on a hot path.
 
@@ -74,22 +76,30 @@ delegate. Otherwise do the same checks locally.
 
 ### Production relevance
 
+**Would this likely happen with a real person using the software normally?**
+Ask this before investigating or suggesting a fix. Consider real retries,
+background work, and existing data when they affect that workflow. Skip
+unlikely user behavior and contrived timing unless they raise a serious
+risk or affect an explicit requirement. Leave the code alone for skipped cases.
+
 For each candidate, show how a real caller, deployment, dataset, or workload
 could reach the failure and what goes wrong. For races, explain how ordinary
-use, retries, or scheduled jobs can produce the overlap. A reproducible
-interleaving alone does not establish production relevance. A retry that can
-charge twice merits a finding. A temporary display glitch that requires two
-unrelated actions at the exact timezone rollover usually does not.
+use, retries, or scheduled jobs can produce the overlap and what the user loses.
+A reproducible interleaving alone does not establish production relevance.
+A retry that can charge twice merits a finding. Skip a recoverable upload
+glitch that requires one person to upload in two tabs at the same time.
 
-Skip low-impact failures that depend on an unusual coincidence. Report rare
-failures with a credible path to serious harm, such as unauthorized access,
-data loss, or a critical workflow getting stuck. A past incident or measured
-frequency is unnecessary. Report verified breaches of explicit behavioural
-requirements, including edge cases the user explicitly asked to cover.
+Report rare failures when there is a credible path to serious harm, such as
+unauthorized access, data loss, or a critical workflow getting stuck. If the
+fix would add protection for exceptional usage, bring that trade-off to the
+user before making the change. Report verified breaches of explicit
+behavioural requirements, including edge cases the user asked to cover.
 
-Recommend the simplest fix warranted by the impact. Defer limited-impact
-issues outside explicit requirements when fixing them would add disproportionate
-complexity. Mention a deferral only if it helps the user make a decision.
+Recommend the smallest in-scope fix warranted by the impact. Skip speculative
+hardening and omit deferred outliers from findings and test-gap lists. If an
+actionable finding needs an unrequested feature, product rule, or edits outside
+the agreed scope, explain the dependency and ask before implementing it,
+even when the user has authorized fixes.
 
 Check the specific input or interleaving against surrounding code and existing
 patterns. Use focused tests or a reproduction when useful and safe. Report what
